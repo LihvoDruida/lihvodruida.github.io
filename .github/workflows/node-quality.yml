@@ -2,6 +2,9 @@ name: Node site quality
 on:
   push:
   pull_request:
+  schedule:
+    # New advisories appear without any commit; re-audit weekly.
+    - cron: '41 4 * * 1'
   workflow_dispatch:
     inputs:
       dashboard_ref:
@@ -24,6 +27,7 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run build:ci
         env:
           NEXT_TELEMETRY_DISABLED: '1'

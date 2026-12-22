@@ -1,0 +1,958 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Лігво Друїда · публічний API сайту",
+    "version": "1",
+    "description": "Маршрути, які викликає браузер. Джерело даних — дашборд; відповіді не містять контактів заявників."
+  },
+  "servers": [
+    {
+      "url": "https://lihvodruida.pp.ua"
+    }
+  ],
+  "paths": {
+    "/site-api/v1/health": {
+      "get": {
+        "summary": "Живість процесу, без звернень до дашборда",
+        "responses": {
+          "200": {
+            "description": "Процес працює.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/site-api/v1/status": {
+      "get": {
+        "summary": "Готовність зв’язку з дашбордом",
+        "responses": {
+          "200": {
+            "description": "Зв’язок і контракти сумісні.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusReady"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Дашборд недоступний або несумісний.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusUnavailable"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/site-api/v1/sync": {
+      "get": {
+        "summary": "Ревізії ресурсів для фонового оновлення",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Актуальні або останні підтверджені дані; стан — у полі sync.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncEnvelope"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Дані не змінилися (If-None-Match збігся з ETag)."
+          },
+          "503": {
+            "description": "Дашборд недоступний, підтвердженого знімка немає.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/site-api/v1/guild": {
+      "get": {
+        "summary": "Склад, рейдовий прогрес і сезони гільдії",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Актуальні або останні підтверджені дані; стан — у полі sync.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuildEnvelope"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Дані не змінилися (If-None-Match збігся з ETag)."
+          },
+          "503": {
+            "description": "Дашборд недоступний, підтвердженого знімка немає.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/site-api/v1/mods": {
+      "get": {
+        "summary": "Адони автора з CurseForge",
+        "parameters": [
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Актуальні або останні підтверджені дані; стан — у полі sync.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModsEnvelope"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Дані не змінилися (If-None-Match збігся з ETag)."
+          }
+        }
+      }
+    },
+    "/site-api/v1/applications": {
+      "get": {
+        "summary": "Публічні статуси заявок",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          {
+            "name": "class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            }
+          },
+          {
+            "name": "If-None-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Актуальні або останні підтверджені дані; стан — у полі sync.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationsEnvelope"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Дані не змінилися (If-None-Match збігся з ETag)."
+          },
+          "503": {
+            "description": "Дашборд недоступний, підтвердженого знімка немає.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Надіслати заявку до гільдії (лише з власного домену)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Таку заявку вже отримано (duplicate: true).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Заявку збережено.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Некоректні поля.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Чужий Origin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Тіло понад 16 KiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Не JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Перевищено ліміт; див. Retry-After.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Заявку не підтверджено.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/site-api/v1/media/{id}": {
+      "get": {
+        "summary": "Обкладинка матеріалу за SHA-256",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Байти зображення, хеш перевірено.",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Немає такого файлу."
+          },
+          "503": {
+            "description": "Дашборд недоступний."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "Sync": {
+        "type": "object",
+        "required": [
+          "source",
+          "stale",
+          "checkedAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "dashboard",
+              "cache",
+              "curseforge",
+              "catalog"
+            ]
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "checkedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updatedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "ok",
+          "service",
+          "version"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "service": {
+            "const": "lihvodruida-site"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "StatusReady": {
+        "type": "object",
+        "required": [
+          "ok",
+          "integration",
+          "service",
+          "api_base"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "integration": {
+            "const": "ready"
+          },
+          "service": {
+            "type": "string"
+          },
+          "api_base": {
+            "type": "string"
+          }
+        }
+      },
+      "StatusUnavailable": {
+        "type": "object",
+        "required": [
+          "ok",
+          "integration",
+          "service",
+          "api_base",
+          "code",
+          "error"
+        ],
+        "properties": {
+          "ok": {
+            "const": false
+          },
+          "integration": {
+            "const": "unavailable"
+          },
+          "service": {
+            "type": "string"
+          },
+          "api_base": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "SyncEnvelope": {
+        "type": "object",
+        "required": [
+          "data",
+          "sync"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "schema",
+              "resources",
+              "checked_at"
+            ],
+            "properties": {
+              "schema": {
+                "const": "mistblossom.public-sync.v1"
+              },
+              "resources": {
+                "type": "object",
+                "required": [
+                  "content",
+                  "guild",
+                  "applications"
+                ],
+                "properties": {
+                  "content": {
+                    "type": "string"
+                  },
+                  "guild": {
+                    "type": "string"
+                  },
+                  "applications": {
+                    "type": "string"
+                  }
+                }
+              },
+              "checked_at": {
+                "type": "string"
+              }
+            }
+          },
+          "sync": {
+            "$ref": "#/components/schemas/Sync"
+          }
+        }
+      },
+      "GuildEnvelope": {
+        "type": "object",
+        "required": [
+          "data",
+          "sync"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "schema",
+              "metadata",
+              "guild",
+              "members",
+              "raid_progression"
+            ],
+            "properties": {
+              "schema": {
+                "const": "mistblossom.public-guild.v1"
+              },
+              "metadata": {
+                "type": "object",
+                "required": [
+                  "updated_at"
+                ],
+                "properties": {
+                  "updated_at": {
+                    "type": "string"
+                  }
+                }
+              },
+              "guild": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "realm",
+                  "member_count"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "realm": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "slug"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "slug": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "member_count": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "members": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "rank",
+                    "character"
+                  ],
+                  "properties": {
+                    "rank": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "character": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "realm"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "realm": {
+                          "type": "object",
+                          "required": [
+                            "slug"
+                          ],
+                          "properties": {
+                            "slug": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "raid_progression": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "required": [
+                    "total_bosses",
+                    "normal_bosses_killed",
+                    "heroic_bosses_killed",
+                    "mythic_bosses_killed"
+                  ],
+                  "properties": {
+                    "total_bosses": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "normal_bosses_killed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "heroic_bosses_killed": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "mythic_bosses_killed": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "sync": {
+            "$ref": "#/components/schemas/Sync"
+          }
+        }
+      },
+      "ApplicationsEnvelope": {
+        "type": "object",
+        "required": [
+          "data",
+          "sync"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "schema",
+              "updated_at",
+              "counts",
+              "items"
+            ],
+            "properties": {
+              "schema": {
+                "const": "mistblossom.public-applications.v1"
+              },
+              "updated_at": {
+                "type": "string"
+              },
+              "counts": {
+                "type": "object",
+                "required": [
+                  "all",
+                  "review",
+                  "accepted",
+                  "declined"
+                ],
+                "properties": {
+                  "all": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "review": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "accepted": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "declined": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "items": {
+                "type": "array",
+                "maxItems": 100,
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "number",
+                    "character_name",
+                    "realm",
+                    "class_name",
+                    "faction",
+                    "status_key",
+                    "status_text",
+                    "created_at",
+                    "updated_at"
+                  ],
+                  "properties": {
+                    "number": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "character_name": {
+                      "type": "string"
+                    },
+                    "realm": {
+                      "type": "string"
+                    },
+                    "class_name": {
+                      "type": "string"
+                    },
+                    "faction": {
+                      "type": "string"
+                    },
+                    "status_key": {
+                      "type": "string"
+                    },
+                    "status_text": {
+                      "type": "string"
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "updated_at": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "sync": {
+            "$ref": "#/components/schemas/Sync"
+          }
+        }
+      },
+      "ModsEnvelope": {
+        "type": "object",
+        "required": [
+          "data",
+          "sync"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "source",
+              "stale",
+              "updatedAt",
+              "mods"
+            ],
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "curseforge",
+                  "cache",
+                  "catalog"
+                ]
+              },
+              "stale": {
+                "type": "boolean"
+              },
+              "updatedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "mods": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "sync": {
+            "$ref": "#/components/schemas/Sync"
+          }
+        }
+      },
+      "ApplicationInput": {
+        "type": "object",
+        "required": [
+          "characterName",
+          "realm",
+          "faction",
+          "className",
+          "discord",
+          "availability",
+          "sourceCreator",
+          "consent"
+        ],
+        "properties": {
+          "characterName": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 12
+          },
+          "realm": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 32
+          },
+          "faction": {
+            "type": "string",
+            "enum": [
+              "Alliance",
+              "Horde"
+            ]
+          },
+          "className": {
+            "type": "string",
+            "enum": [
+              "Warrior",
+              "Paladin",
+              "Hunter",
+              "Rogue",
+              "Priest",
+              "Death Knight",
+              "Shaman",
+              "Mage",
+              "Warlock",
+              "Monk",
+              "Druid",
+              "Demon Hunter",
+              "Evoker"
+            ]
+          },
+          "discord": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 32,
+            "description": "Username без @."
+          },
+          "battleTag": {
+            "type": "string",
+            "maxLength": 19,
+            "description": "Name#12345; обов’язковий для Horde."
+          },
+          "availability": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 1200
+          },
+          "sourceCreator": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "sourcePlatform": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Обов’язкова, якщо sourceCreator не «Інше»."
+          },
+          "sourceOther": {
+            "type": "string",
+            "maxLength": 160,
+            "description": "Обов’язкове, якщо sourceCreator — «Інше»."
+          },
+          "consent": {
+            "description": "true або \"on\"",
+            "enum": [
+              true,
+              "on"
+            ]
+          }
+        }
+      },
+      "Receipt": {
+        "type": "object",
+        "required": [
+          "ok",
+          "application_number",
+          "tracking_number",
+          "duplicate"
+        ],
+        "properties": {
+          "ok": {
+            "const": true
+          },
+          "application_number": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tracking_number": {
+            "type": "string",
+            "description": "Приватний; лише у відповіді на POST."
+          },
+          "duplicate": {
+            "type": "boolean"
+          },
+          "status_key": {
+            "type": "string"
+          },
+          "status_text": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

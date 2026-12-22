@@ -7,6 +7,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {createRequire} from 'node:module';
 import {auditPageSeo} from './lib/seo-audit.mjs';
+import {assertContract} from './lib/openapi.mjs';
 const entry=path.resolve('.next/standalone/server.js');assert.ok(existsSync(entry),'Build first');
 const temp=mkdtempSync(path.join(tmpdir(),'site-runtime-')),token='runtime-fixture-token-'.repeat(3),png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jw7sAAAAASUVORK5CYII=','base64'),id=createHash('sha256').update(png).digest('hex');
 let failed=false,submitted=false,decision='review',child,logs='',browserPosts=0,contentVersion=1,articlePublished=true,guildVersion=1,raidCapable=true,guildUnavailable=false,contentUnavailable=false,streamerRequests=0;
@@ -59,7 +60,7 @@ try{
   const response=await fetch(base+route+'?code=callback-fixture&state=pending-fixture',{redirect:'manual'});
   assert.equal(response.status,200,route);assert.equal(response.headers.get('location'),null,route);
   assert.match(response.headers.get('cache-control'),/no-store/);assert.equal(response.headers.get('referrer-policy'),'no-referrer');
-  assert.match(response.headers.get('x-robots-tag'),/noindex/);
+  assert.match(response.headers.get('x-robots-tag'),/noindex/);assert.match(response.headers.get('content-security-policy'),/^default-src 'none'/,route);
   const html=await response.text();assert.ok(html.includes('/assets/js/oauth-callback.js'));assert.ok(html.includes('id="callback-open"'));
   assert.ok(!html.includes('callback-fixture'));assert.ok(!html.includes('/_next/'));assert.ok(!html.includes('guild/apply'));
  }
@@ -88,6 +89,7 @@ try{
  const seoTitles=new Set(),seoDescriptions=new Set(),pageAssets=new Set();
  for(const route of ['/','/guides','/news','/mods','/guild','/guild/apply','/donate','/guides/runtime-guide','/news/runtime-news','/guild/applications']){
   const response=await fetch(base+route,{headers:{'User-Agent':'Googlebot'}});assert.equal(response.status,200,route);
+  const policy=response.headers.get('content-security-policy')||'';for(const rule of ["object-src 'none'","base-uri 'self'","form-action 'self'","frame-ancestors 'none'"])assert.ok(policy.includes(rule),`${route}: CSP ${rule}`);assert.ok(!policy.includes('unsafe-eval'));assert.equal(response.headers.get('strict-transport-security'),'max-age=31536000',route);
   const html=await response.text();const result=auditPageSeo(html,route,{index:route!=='/guild/applications',article:route.includes('/runtime-')});
   if(route==='/'){assert.match(html,/<meta name="google-site-verification" content="fixture-google-code"/);assert.match(html,/<meta name="msvalidate.01" content="fixture-bing-code"/);}
   assert.ok(!seoTitles.has(result.title),`${route}: unique title`);assert.ok(!seoDescriptions.has(result.description),`${route}: unique description`);seoTitles.add(result.title);seoDescriptions.add(result.description);
@@ -114,6 +116,10 @@ try{
  const init={method:'POST',headers:{Origin:'https://lihvodruida.pp.ua','Content-Type':'application/json','X-Real-IP':'203.0.113.25',Cookie:'must-not-reach-dashboard=1; cf_clearance=fixture'},body:JSON.stringify(body)};
  response=await fetch(base+'/site-api/v1/applications',init);assert.equal(response.status,201);assert.equal((await response.json()).application_number,42);response=await fetch(base+'/site-api/v1/applications',init);assert.equal(response.status,200);assert.equal((await response.json()).duplicate,true);console.log('PASS submission and duplicate receipt');
  response=await fetch(base+'/site-api/v1/guild');const etag=response.headers.get('etag');response=await fetch(base+'/site-api/v1/guild',{headers:{'If-None-Match':etag}});assert.equal(response.status,304);console.log('PASS unchanged snapshot HTTP 304');
+ for(const route of ['health','status','sync','guild','applications','mods'])await assertContract(`/site-api/v1/${route}`,'get',await fetch(`${base}/site-api/v1/${route}`));
+ await assertContract('/site-api/v1/applications','post',await fetch(base+'/site-api/v1/applications',init));
+ await assertContract('/site-api/v1/applications','post',await fetch(base+'/site-api/v1/applications',{...init,body:'{}'}));
+ console.log('PASS live API responses match docs/openapi.json; page security headers are present');
  const intercepted=await fetch(base+'/api/bridge/guild');assert.equal(intercepted.status,404);assert.ok(intercepted.headers.has('x-guild-worker-request-id'));console.log('PASS regression: old /api/* is intercepted but new public routes work');
  if(process.env.SITE_QA_PERFORMANCE){const probe=createRequire(import.meta.url)(process.env.SITE_QA_PERFORMANCE);await probe({base:origin});}
  if(process.env.SITE_QA_BROWSER==='1'){
@@ -122,6 +128,6 @@ try{
   const before=browserPosts;
   await run({base:process.env.SITE_QA_SCROLL_ONLY==='1'?origin:base,holdContent:()=>{contentVersion++;contentHold=new Promise(resolve=>{releaseContent=resolve;});return ()=>{releaseContent();contentHold=null;};},changeGuild:()=>{guildVersion++;},accept:()=>{decision='accepted';},changeContent:()=>{contentVersion++;},unpublish:()=>{articlePublished=false;contentVersion++;},lastSubmission:()=>lastSubmission,posts:()=>browserPosts-before});
  }
- failed=true;assert.equal((await fetch(base+'/site-api/v1/applications?q=cold-failure')).status,503);assert.equal((await fetch(origin+'/api/health')).status,200);console.log('PASS outage HTTP 503 and independent liveness');
+ failed=true;const outage=await fetch(base+'/site-api/v1/applications?q=cold-failure');assert.equal(outage.status,503);await assertContract('/site-api/v1/applications','get',outage);assert.equal((await fetch(origin+'/api/health')).status,200);console.log('PASS outage HTTP 503 and independent liveness');
  console.log('[check-standalone] OK — production integration and SEO; controlled upstream, no live database or Discord');
 }catch(error){console.error('ISOLATED_SERVER_DIAGNOSTIC',logs.slice(-4000));throw error;}finally{releaseContent?.();child?.kill('SIGTERM');await new Promise(resolve=>edge.close(resolve));await new Promise(resolve=>upstream.close(resolve));rmSync(temp,{recursive:true,force:true});}

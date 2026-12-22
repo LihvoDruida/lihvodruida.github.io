@@ -10,7 +10,7 @@ module.exports=async function run({base,changeGuild,accept,changeContent,unpubli
  try{
   const context=await browser.newContext({viewport:{width:390,height:844}});
   await context.addCookies([{name:'cf_clearance',value:'fixture',domain:'lihvodruida.pp.ua',path:'/',secure:true,httpOnly:true}]);
-  page=await context.newPage();const errors=[],apiRequests=[];page.on('pageerror',e=>errors.push(e.message));
+  page=await context.newPage();const errors=[],apiRequests=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(/Content Security Policy/i.test(m.text()))errors.push(m.text());});
   await page.route('**/*',async route=>{
    const request=route.request(),url=new URL(request.url());
    if(url.origin!=='https://lihvodruida.pp.ua')return route.fulfill({status:200,contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"/>'});

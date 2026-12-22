@@ -1,4 +1,21 @@
 import type { NextConfig } from 'next';
+// Next.js and Cloudflare both add inline scripts, and static pages cannot carry a
+// per-request nonce, so scripts keep 'unsafe-inline'. Everything else is closed:
+// no foreign scripts, plugins, <base>, form targets or framing. Pictures come from
+// Blizzard, CurseForge and the CMS, hence https:. Callback routes set a stricter
+// policy of their own (src/lib/oauth-callback.ts).
+const development = process.env.NODE_ENV === 'development';
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ''} https://static.cloudflareinsights.com https://challenges.cloudflare.com`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https:",
+  "font-src 'self'",
+  `connect-src 'self' https://cloudflareinsights.com${development ? ' ws:' : ''}`,
+  "frame-src 'self' https://challenges.cloudflare.com",
+  "worker-src 'self' blob:",
+  "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+].join('; ');
 const config: NextConfig = {
   outputFileTracingRoot: process.cwd(),
   turbopack: {root: process.cwd()},
@@ -15,6 +32,9 @@ const config: NextConfig = {
     {key:'X-Content-Type-Options',value:'nosniff'}, {key:'Referrer-Policy',value:'strict-origin-when-cross-origin'},
     {key:'X-Frame-Options',value:'DENY'}, {key:'Permissions-Policy',value:'camera=(), microphone=(), geolocation=()'},
   ]},
+  // HTTPS is already enforced by nginx; without includeSubDomains other hosts keep their own policy.
+  ...(development?[]:[{source:'/:path*',headers:[{key:'Strict-Transport-Security',value:'max-age=31536000'}]}]),
+  {source:'/((?!callback$|callback\\.html$).*)',headers:[{key:'Content-Security-Policy',value:contentSecurityPolicy}]},
   {source:'/guild/applications',headers:[{key:'X-Robots-Tag',value:'noindex, follow'}]},
   ...['/callback','/callback.html'].map(source=>({source,headers:[{key:'Referrer-Policy',value:'no-referrer'}]})),
   // Only content-fingerprinted, bundled images are immutable. Live CMS media,
