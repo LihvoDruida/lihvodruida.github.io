@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Pick dashboard ref
         id: dashboard
         shell: bash
@@ -54,7 +54,7 @@ jobs:
           if [ -z "$ref" ] && git ls-remote --exit-code --heads https://github.com/LihvoDruida/lihvodruida-dashboard "refs/heads/$BRANCH" >/dev/null; then ref="$BRANCH"; fi
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
           echo "Dashboard ref: ${ref:-default branch}"
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           repository: LihvoDruida/lihvodruida-dashboard
           ref: ${{ steps.dashboard.outputs.ref }}
